@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>むすぶポーカー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-image: url('image10.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            margin-bottom: 10px;
+        }
+
+        .game-info {
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-section {
+            margin-bottom: 40px;
+        }
+
+        .player-title {
+            color: white;
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .cards-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            width: 120px;
+            height: 168px;
+            background-image: url('image2.png');
+            background-size: cover;
+            background-position: center;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 3px solid transparent;
+        }
+
+        .card.selected {
+            border-color: #FFD700;
+            transform: translateY(-10px);
+        }
+
+        .card.dealing {
+            opacity: 0;
+            transform: translateX(-200px);
+        }
+
+        .card.dealt {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .card.exchanging {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        .card.flipping {
+            transform: rotateY(180deg);
+        }
+
+        .card.face-down .card-content {
+            display: none;
+        }
+
+        .card-content {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-corner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .card-corner.top-left {
+            align-self: flex-start;
+        }
+
+        .card-corner.bottom-right {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .card-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .suit-red {
+            color: #DC143C;
+        }
+
+        .suit-black {
+            color: #2F2F2F;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #1976D2;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-display {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .result-display.winner {
+            background: rgba(76, 175, 80, 0.8);
+        }
+
+        .result-display.loser {
+            background: rgba(244, 67, 54, 0.8);
+        }
+
+        .result-display.tie {
+            background: rgba(255, 193, 7, 0.8);
+        }
+
+        .hand-display {
+            text-align: center;
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+            min-height: 30px;
+        }
+
+        .cpu-section {
+            opacity: 0.9;
+        }
+
+        .cpu-cards .card {
+            cursor: default;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .card {
+                width: 80px;
+                height: 112px;
+                padding: 4px;
+            }
+            
+            .card-corner {
+                font-size: 0.8rem;
+            }
+            
+            .card-center {
+                font-size: 1.4rem;
+            }
+            
+            .cards-container {
+                gap: 8px;
+            }
+            
+            .game-info {
+                font-size: 0.9rem;
+                padding: 10px;
+            }
+            
+            .controls {
+                gap: 10px;
+            }
+            
+            .btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+                min-width: 100px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .card {
+                width: 60px;
+                height: 84px;
+                padding: 3px;
+            }
+            
+            .card-corner {
+                font-size: 0.6rem;
+            }
+            
+            .card-center {
+                font-size: 1rem;
+            }
+            
+            .cards-container {
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <audio id="bgm" loop>
+        <source src="bgm1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="game-container">
+        <div class="header">
+            <h1>むすぶポーカー</h1>
+        </div>
+
+        <div class="game-info">
+            <div>ゲーム数: <span id="gameCount">0</span></div>
+            <div>勝利: <span id="winCount">0</span></div>
+            <div>敗北: <span id="loseCount">0</span></div>
+        </div>
+
+        <div class="result-display" id="resultDisplay">
+            ゲームを開始してください
+        </div>
+
+        <div class="player-section cpu-section">
+            <div class="player-title">CPU</div>
+            <div class="hand-display" id="cpuHand"></div>
+            <div class="cards-container cpu-cards" id="cpuCards"></div>
+        </div>
+
+        <div class="player-section">
+            <div class="player-title">プレイヤー</div>
+            <div class="hand-display" id="playerHand"></div>
+            <div class="cards-container" id="playerCards"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="dealBtn">カード配布</button>
+            <button class="btn btn-secondary" id="exchangeBtn" disabled>カード交換</button>
+            <button class="btn btn-primary" id="restartBtn" style="display: none;">リスタート</button>
+        </div>
+    </div>
+
+    <script>
+        class PokerGame {
+            constructor() {
+                this.suits = ['♠', '♣', '♥', '♦'];
+                this.ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+                this.deck = [];
+                this.playerHand = [];
+                this.cpuHand = [];
+                this.selectedCards = [];
+                this.gameState = 'ready'; // ready, dealt, exchanged, finished
+                this.stats = { games: 0, wins: 0, losses: 0 };
+                
+                this.initializeElements();
+                this.initializeAudio();
+                this.createDeck();
+                this.loadStats();
+                this.updateStatsDisplay();
+            }
+
+            initializeElements() {
+                this.playerCardsEl = document.getElementById('playerCards');
+                this.cpuCardsEl = document.getElementById('cpuCards');
+                this.dealBtn = document.getElementById('dealBtn');
+                this.exchangeBtn = document.getElementById('exchangeBtn');
+                this.restartBtn = document.getElementById('restartBtn');
+                this.resultDisplay = document.getElementById('resultDisplay');
+                this.playerHandEl = document.getElementById('playerHand');
+                this.cpuHandEl = document.getElementById('cpuHand');
+
+                this.dealBtn.addEventListener('click', () => this.dealCards());
+                this.exchangeBtn.addEventListener('click', () => this.exchangeCards());
+                this.restartBtn.addEventListener('click', () => this.restart());
+            }
+
+            initializeAudio() {
+                this.bgm = document.getElementById('bgm');
+                // ユーザー操作後に音楽を開始
+                document.addEventListener('click', () => {
+                    if (this.bgm.paused) {
+                        this.bgm.play().catch(e => console.log('Audio play failed:', e));
+                    }
+                }, { once: true });
+            }
+
+            createDeck() {
+                this.deck = [];
+                for (let suit of this.suits) {
+                    for (let rank of this.ranks) {
+                        this.deck.push({ suit, rank });
+                    }
+                }
+            }
+
+            shuffleDeck() {
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            }
+
+            dealCards() {
+                if (this.gameState !== 'ready') return;
+
+                this.createDeck();
+                this.shuffleDeck();
+                this.selectedCards = [];
+                
+                this.playerHand = this.deck.slice(0, 5);
+                this.cpuHand = this.deck.slice(5, 10);
+                
+                this.renderCards();
+                this.animateCardDealing();
+                
+                this.gameState = 'dealt';
+                this.dealBtn.disabled = true;
+                this.exchangeBtn.disabled = false;
+                
+                this.resultDisplay.textContent = 'カードを選択して交換してください（最大3枚まで）';
+                this.resultDisplay.className = 'result-display';
+                
+                // プレイヤーの手札を表示
+                const playerHandRank = this.evaluateHand(this.playerHand);
+                this.playerHandEl.textContent = `現在の役: ${playerHandRank.name}`;
+            }
+
+            renderCards() {
+                this.renderPlayerCards();
+                this.renderCPUCards();
+            }
+
+            renderPlayerCards() {
+                this.playerCardsEl.innerHTML = '';
+                this.playerHand.forEach((card, index) => {
+                    const cardEl = this.createCardElement(card, index, true, false);
+                    this.playerCardsEl.appendChild(cardEl);
+                });
+            }
+
+            renderCPUCards() {
+                this.cpuCardsEl.innerHTML = '';
+                this.cpuHand.forEach((card, index) => {
+                    const cardEl = this.createCardElement(card, index, false, this.gameState !== 'finished');
+                    this.cpuCardsEl.appendChild(cardEl);
+                });
+            }
+
+            createCardElement(card, index, isPlayer, faceDown = false) {
+                const cardEl = document.createElement('div');
+                cardEl.className = `card dealing ${faceDown ? 'face-down' : ''}`;
+                cardEl.dataset.index = index;
+
+                const suitClass = (card.suit === '♥' || card.suit === '♦') ? 'suit-red' : 'suit-black';
+
+                cardEl.innerHTML = `
+                    <div class="card-content">
+                        <div class="card-corner top-left">
+                            <div class="${suitClass}">${card.rank}</div>
+                            <div class="${suitClass}">${card.suit}</div>
+                        </div>
+                        <div class="card-center ${suitClass}">
+                            ${card.suit}
+                        </div>
+                        <div class="card-corner bottom-right">
+                            <div class="${suitClass}">${card.rank}</div>
+                            <div class="${suitClass}">${card.suit}</div>
+                        </div>
+                    </div>
+                `;
+
+                if (isPlayer) {
+                    cardEl.addEventListener('click', () => this.toggleCardSelection(cardEl, index));
+                }
+
+                return cardEl;
+            }
+
+            animateCardDealing() {
+                const allCards = [...this.playerCardsEl.children, ...this.cpuCardsEl.children];
+                allCards.forEach((card, index) => {
+                    setTimeout(() => {
+                        card.classList.remove('dealing');
+                        card.classList.add('dealt');
+                    }, index * 200);
+                });
+            }
+
+            toggleCardSelection(cardEl, index) {
+                if (this.gameState !== 'dealt') return;
+
+                if (cardEl.classList.contains('selected')) {
+                    cardEl.classList.remove('selected');
+                    this.selectedCards = this.selectedCards.filter(i => i !== index);
+                } else {
+                    if (this.selectedCards.length < 3) {
+                        cardEl.classList.add('selected');
+                        this.selectedCards.push(index);
+                    }
+                }
+            }
+
+            exchangeCards() {
+                if (this.gameState !== 'dealt') return;
+
+                // プレイヤーのカード交換
+                const newPlayerCards = this.deck.slice(10, 10 + this.selectedCards.length);
+                this.selectedCards.forEach((index, i) => {
+                    const cardEl = this.playerCardsEl.children[index];
+                    cardEl.classList.add('exchanging');
+                    
+                    setTimeout(() => {
+                        this.playerHand[index] = newPlayerCards[i];
+                        this.renderPlayerCards();
+                    }, 300);
+                });
+
+                // CPUのカード交換（ランダム）
+                const cpuExchangeCount = Math.floor(Math.random() * 4) + 1;
+                const cpuSelectedCards = [];
+                while (cpuSelectedCards.length < cpuExchangeCount) {
+                    const randomIndex = Math.floor(Math.random() * 5);
+                    if (!cpuSelectedCards.includes(randomIndex)) {
+                        cpuSelectedCards.push(randomIndex);
+                    }
+                }
+
+                const cpuNewCards = this.deck.slice(10 + this.selectedCards.length, 10 + this.selectedCards.length + cpuSelectedCards.length);
+                cpuSelectedCards.forEach((index, i) => {
+                    const cardEl = this.cpuCardsEl.children[index];
+                    cardEl.classList.add('exchanging');
+                    
+                    setTimeout(() => {
+                        this.cpuHand[index] = cpuNewCards[i];
+                    }, 300);
+                });
+
+                // 結果表示
+                setTimeout(() => {
+                    this.gameState = 'exchanged';
+                    this.exchangeBtn.disabled = true;
+                    this.showResult();
+                }, 800);
+            }
+
+            showResult() {
+                const playerHandRank = this.evaluateHand(this.playerHand);
+                const cpuHandRank = this.evaluateHand(this.cpuHand);
+
+                // CPUのカードを表向きにする
+                this.cpuCardsEl.innerHTML = '';
+                this.cpuHand.forEach((card, index) => {
+                    const cardEl = this.createCardElement(card, index, false, false);
+                    cardEl.classList.add('flipping');
+                    this.cpuCardsEl.appendChild(cardEl);
+                    
+                    setTimeout(() => {
+                        cardEl.classList.remove('flipping');
+                    }, 300);
+                });
+
+                this.playerHandEl.textContent = `役: ${playerHandRank.name}`;
+                this.cpuHandEl.textContent = `役: ${cpuHandRank.name}`;
+
+                let result;
+                if (playerHandRank.rank > cpuHandRank.rank) {
+                    result = 'あなたの勝ち！';
+                    this.resultDisplay.className = 'result-display winner';
+                    this.stats.wins++;
+                } else if (playerHandRank.rank < cpuHandRank.rank) {
+                    result = 'CPUの勝ち！';
+                    this.resultDisplay.className = 'result-display loser';
+                    this.stats.losses++;
+                } else {
+                    result = '引き分け！';
+                    this.resultDisplay.className = 'result-display tie';
+                }
+
+                this.stats.games++;
+                this.updateStatsDisplay();
+                this.saveStats();
+
+                this.resultDisplay.textContent = result;
+                this.gameState = 'finished';
+                
+                // リスタートボタンを表示
+                this.restartBtn.style.display = 'inline-block';
+            }
+
+            evaluateHand(hand) {
+                const suits = hand.map(card => card.suit);
+                const ranks = hand.map(card => this.getRankValue(card.rank)).sort((a, b) => a - b);
+                
+                const isFlush = new Set(suits).size === 1;
+                const isStraight = this.isStraight(ranks);
+                const rankCounts = this.getRankCounts(ranks);
+                const counts = Object.values(rankCounts).sort((a, b) => b - a);
+
+                if (isStraight && isFlush) {
+                    if (ranks[0] === 1 && ranks[4] === 13) return { rank: 9, name: 'ロイヤルフラッシュ' };
+                    return { rank: 8, name: 'ストレートフラッシュ' };
+                }
+                if (counts[0] === 4) return { rank: 7, name: 'フォーカード' };
+                if (counts[0] === 3 && counts[1] === 2) return { rank: 6, name: 'フルハウス' };
+                if (isFlush) return { rank: 5, name: 'フラッシュ' };
+                if (isStraight) return { rank: 4, name: 'ストレート' };
+                if (counts[0] === 3) return { rank: 3, name: 'スリーカード' };
+                if (counts[0] === 2 && counts[1] === 2) return { rank: 2, name: 'ツーペア' };
+                if (counts[0] === 2) return { rank: 1, name: 'ワンペア' };
+                return { rank: 0, name: 'ハイカード' };
+            }
+
+            getRankValue(rank) {
+                if (rank === 'A') return 1;
+                if (rank === 'J') return 11;
+                if (rank === 'Q') return 12;
+                if (rank === 'K') return 13;
+                return parseInt(rank);
+            }
+
+            isStraight(ranks) {
+                for (let i = 1; i < ranks.length; i++) {
+                    if (ranks[i] !== ranks[i-1] + 1) {
+                        // A-10-J-Q-Kのケースをチェック
+                        if (!(ranks[0] === 1 && ranks[1] === 10 && ranks[2] === 11 && ranks[3] === 12 && ranks[4] === 13)) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            getRankCounts(ranks) {
+                const counts = {};
+                ranks.forEach(rank => {
+                    counts[rank] = (counts[rank] || 0) + 1;
+                });
+                return counts;
+            }
+
+            restart() {
+                this.gameState = 'ready';
+                this.selectedCards = [];
+                this.playerHand = [];
+                this.cpuHand = [];
+                
+                this.playerCardsEl.innerHTML = '';
+                this.cpuCardsEl.innerHTML = '';
+                this.playerHandEl.textContent = '';
+                this.cpuHandEl.textContent = '';
+                
+                this.dealBtn.disabled = false;
+                this.exchangeBtn.disabled = true;
+                this.restartBtn.style.display = 'none';
+                
+                this.resultDisplay.textContent = 'ゲームを開始してください';
+                this.resultDisplay.className = 'result-display';
+            }
+
+            updateStatsDisplay() {
+                document.getElementById('gameCount').textContent = this.stats.games;
+                document.getElementById('winCount').textContent = this.stats.wins;
+                document.getElementById('loseCount').textContent = this.stats.losses;
+            }
+
+            saveStats() {
+                // ブラウザストレージは使用せず、セッション中のみ保持
+            }
+
+            loadStats() {
+                // ブラウザストレージは使用せず、デフォルト値を使用
+            }
+        }
+
+        // ゲーム開始
+        window.addEventListener('DOMContentLoaded', () => {
+            new PokerGame();
+        });
+    </script>
+</body>
+</html>
